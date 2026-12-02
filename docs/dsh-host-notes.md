@@ -1,5 +1,37 @@
 # DSH host behaviour this plugin relies on
 
+## DSH 0.2.3-alpha.3 update (2026-12-01)
+
+The agent inbox now gives a claimed prompt back when a turn errors or aborts
+before `step/start`, unless `clear()` discarded it, and `restoreInterrupted()`
+puts back a claim that an `interrupted` turn left before its first step when
+the agent is created or resumed. Scout cancels with `keepInbox: false`, so
+Force stop, unload and the watchdog never put a probe prompt back. If the
+host is killed before a probe's first step, a later `agents.resume` (the cold
+rename) re-queues the prompt but starts no turn, and Scout's dispose clears
+it. An error before the first step is
+different: the prompt is back in the inbox when `turn/end` is published, and
+disposing clears it with a session append. DSH refuses an append while it is
+still publishing another to `session/event` listeners, so disposing from
+inside the `turn/end` listener failed and left the probe counted as live for
+good. `finish` from `onSessionEvent` now starts the disposer on the next task.
+Every other caller still disposes at once, and none of them runs inside a
+`session/event` listener.
+
+The browser module table now supplies React 19. The client uses only
+`createElement`, hooks, an object ref and `createPortal`, and the tests run on
+React 19. ui-slots, ui-primitives and ui-dockkit became dynamic plugin
+packages, but `require('@deepseek-ai/dsh-client-ui-primitives')` still returns
+the same exports. Each list-slot entry now sits in a `[data-slot-item]`
+wrapper with `display: contents`; the launcher measures the same in the wide
+sidebar and the rail.
+
+Right after the first page load the alpha.3 host can block its event loop for
+4 to 25 seconds (`POST /api/skills/list`), with or without Scout. Until the
+first state arrives the console shows its empty state, and Start, Clear
+finished and Delete all sessions stay disabled. The browser checks wait up to
+60 seconds for that first state.
+
 ## DSH 0.2.3-alpha.1 update (2026-11-21)
 
 WebServer routes now default to `auth: 'required'`. The browser's same-origin

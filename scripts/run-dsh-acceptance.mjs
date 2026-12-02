@@ -228,6 +228,39 @@ try {
         assert.ok(!qa.sessions.some(session => session.header.id === attempt.sessionId));
       }
       console.log('PASS: restart retention, three-failure breaker, failed-probe preservation, orphan cleanup');
+
+      // A failure before the first step (a pre-step hook, prompt assembly)
+      // ends the turn inside DSH's turn/end publication. DSH 0.2.3-alpha.3
+      // returns the claimed prompt to the inbox first, so disposing there
+      // used to fail and leave every such probe live for good.
+      await scout({ action: 'start', config: { ...config, prompt: 'qa-prestep-error', concurrency: 2 } });
+      const preStep = await settled(state => state.note === 'launch-failed');
+      assert.equal(preStep.paused, true);
+      assert.ok(preStep.launched >= 3, 'The three-failure breaker trips');
+      assert.equal(preStep.attempts.length, preStep.launched);
+      assert.ok(preStep.attempts.every(attempt => attempt.status === 'error' && /Offline QA pre-step failure/.test(attempt.error)));
+      assert.match(preStep.lastError, /Offline QA pre-step failure/);
+      qa = await request('/qa/state');
+      assert.equal(qa.preStepFailures.length, preStep.launched, 'A returned prompt never runs again');
+      assert.ok(!qa.calls.some(call => call.prompt === 'qa-prestep-error'), 'Nothing reached the model');
+      for (const attempt of preStep.attempts) {
+        assert.equal(qa.sessions.find(session => session.header.id === attempt.sessionId)?.live, false,
+          'Each failed probe released its live session');
+      }
+      await scout({ action: 'clear' });
+      qa = await request('/qa/state');
+      for (const attempt of preStep.attempts) {
+        assert.ok(!qa.sessions.some(session => session.header.id === attempt.sessionId), 'Clear removes the failed probes');
+      }
+      await scout({ action: 'force-stop' });
+      const after = await keepProbe();
+      await scout({ action: 'unprotect', id: after.id });
+      await scout({ action: 'delete-all' });
+      qa = await request('/qa/state');
+      assert.ok(!qa.sessions.some(session => session.header.id === after.sessionId), 'Delete all works after the failures');
+      assert.ok(qa.sessions.some(session => session.header.id === retainedId && session.onDisk));
+      assert.ok(qa.sessions.some(session => session.header.id === unownedId && session.onDisk));
+      console.log(`PASS: pre-step failures trip the breaker and release every probe (${preStep.launched} launched); Clear, Start and Delete all still work`);
     } else {
       const refuse = async action => {
         const refused = await request('/rollout-scout', { action }, 409);

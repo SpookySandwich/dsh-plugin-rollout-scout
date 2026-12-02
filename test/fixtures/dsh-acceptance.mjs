@@ -13,6 +13,7 @@ const { LlmAdapter } = await import(pathToFileURL(require.resolve('@deepseek-ai/
 const { installModelSelection } = await import(pathToFileURL(require.resolve('@deepseek-ai/dsh-agent')));
 const calls = [];
 const cancelled = [];
+const preStepFailures = [];
 const reasoning = "I'll validate this offline probe with a deterministic local reply.";
 const signature = '<signature>Let me keep this opaque metadata out of classification.</signature>\r\n\n';
 
@@ -51,6 +52,14 @@ class LocalReply extends LlmAdapter {
 export const inject = ['llm', 'sessions', 'agents', 'sessionQuery', 'sessionPersistence', 'workspaceRegistry', 'webServer'];
 export function apply(ctx) {
   ctx.llm.registerAdapter(['qa-local'], new LocalReply());
+  // Fail before the first step, as a plugin's pre-step hook or a prompt
+  // assembly failure would. No model call is made.
+  ctx.on('agent/pre-step', (payload, next) => {
+    const message = payload.messages?.findLast(message => message.source?.kind === 'dsh-plugin-rollout-scout');
+    if (message?.content.find(block => block.type === 'text')?.text !== 'qa-prestep-error') return next();
+    preStepFailures.push(message.id);
+    throw new Error('Offline QA pre-step failure');
+  });
   // Deterministic reproduction of the non-transactional list/observe boundary.
   // Separate from /qa/state: ordinary acceptance still propagates every error.
   let listedForRace;
@@ -103,7 +112,7 @@ export function apply(ctx) {
         } finally { observation[Symbol.dispose](); }
       }
       res.writeHead(200, { 'content-type': 'application/json' });
-      res.end(JSON.stringify({ sessions, calls, cancelled, reasoning, signature }));
+      res.end(JSON.stringify({ sessions, calls, cancelled, preStepFailures, reasoning, signature }));
     } catch (error) {
       res.writeHead(500, { 'content-type': 'application/json' });
       res.end(JSON.stringify({ error: String(error), stack: error.stack }));

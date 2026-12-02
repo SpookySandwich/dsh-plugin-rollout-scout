@@ -6,6 +6,10 @@ import { join } from 'node:path';
 import { mkdir } from 'node:fs/promises';
 import { checkScoutContrast } from './check-scout-contrast.mjs';
 
+// DSH 0.2.3-alpha.3 can block its event loop for 4-25 s while it lists skills
+// after a page load; the console shows its data once the host answers again.
+const FIRST_STATE_MS = 60000;
+
 async function launchEdge(sandbox) {
   assert.ok(process.env.DSH_QA_PLAYWRIGHT);
   assert.ok(process.env.DSH_QA_BROWSER_EXE);
@@ -41,7 +45,7 @@ export async function checkUnsupportedCleanup({ entryUrl, sandbox, runtime, titl
     await launcher.waitFor({ timeout: 90000 });
     await page.getByRole('button', { name: 'Continue', exact: true }).click({ timeout: 30000 });
     await launcher.click();
-    await page.locator('.rsc-selfcheck').waitFor({ timeout: 15000 });
+    await page.locator('.rsc-selfcheck').waitFor({ timeout: FIRST_STATE_MS });
     await page.getByText('This DSH session storage cannot delete conversations', { exact: false }).waitFor();
     for (const name of ['Clear finished', 'Delete all sessions']) {
       assert.ok(await page.getByRole('button', { name, exact: true }).isDisabled(), `${name} is unavailable`);
@@ -85,11 +89,11 @@ export async function checkBrowser({ entryUrl, sandbox, runtime }) {
     // Fresh official profiles display their preview notice asynchronously.
     await page.getByRole('button', { name: locale === 'fr-FR' ? 'Continuer' : 'Continue', exact: true }).click({ timeout: 30000 });
     await launcher.click();
-    await page.locator('.rsc-item').first().waitFor({ timeout: 15000 });
+    await page.locator('.rsc-item').first().waitFor({ timeout: FIRST_STATE_MS });
     await page.locator('.rsc-area').fill('QA saved Scout prompt');
     await page.reload({ waitUntil: 'domcontentloaded' });
     await launcher.click();
-    await page.locator('.rsc-item').first().waitFor({ timeout: 15000 });
+    await page.locator('.rsc-item').first().waitFor({ timeout: FIRST_STATE_MS });
     assert.equal(await page.locator('.rsc-area').inputValue(), 'QA saved Scout prompt');
     assert.equal(await launcher.count(), 1);
     assert.equal(await page.locator('.rsc-full').count(), 1);

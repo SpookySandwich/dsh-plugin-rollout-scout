@@ -5,7 +5,7 @@
 [![npm](https://img.shields.io/npm/v/dsh-plugin-rollout-scout?color=cb3837&logo=npm)](https://www.npmjs.com/package/dsh-plugin-rollout-scout)
 [![CI](https://github.com/SpookySandwich/dsh-plugin-rollout-scout/actions/workflows/ci.yml/badge.svg)](https://github.com/SpookySandwich/dsh-plugin-rollout-scout/actions/workflows/ci.yml)
 [![license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
-[![dsh](https://img.shields.io/badge/dsh-0.2.3--alpha.2-4b8dff)](https://github.com/deepseek-ai/deepseek-harness)
+[![dsh](https://img.shields.io/badge/dsh-0.2.3--alpha.3-4b8dff)](https://github.com/deepseek-ai/deepseek-harness)
 [![stars](https://img.shields.io/github/stars/SpookySandwich/dsh-plugin-rollout-scout?style=flat&label=stars)](https://github.com/SpookySandwich/dsh-plugin-rollout-scout/stargazers)
 
 服务商有时会灰度发布新的对话模型，你分到哪一个全看运气。灰度侦察会用你自己的账号开启一批临时会话，**在思维链流式输出的同时**读取它，并按「推理是怎么写的」打分——读起来像你手上这个旧模型的立刻中止，不像的留下来。
@@ -110,10 +110,10 @@ dsh plugin --profile web add dsh-plugin-rollout-scout
 
 安装后请重启 DSH：宿主端随服务器加载。界面跟随 DSH 显示语言（中文 / English）。
 
-也可以下载 Scout 1.9.3 的发布包 `dsh-plugin-rollout-scout-1.9.3.tgz`，然后在下载目录中运行以下命令。[GitHub 发布页](https://github.com/SpookySandwich/dsh-plugin-rollout-scout/releases/tag/v1.9.3)
+也可以下载 Scout 1.9.5 的发布包 `dsh-plugin-rollout-scout-1.9.5.tgz`，然后在下载目录中运行以下命令。[GitHub 发布页](https://github.com/SpookySandwich/dsh-plugin-rollout-scout/releases/tag/v1.9.5)
 
 ```bash
-dsh plugin --profile web add ./dsh-plugin-rollout-scout-1.9.3.tgz
+dsh plugin --profile web add ./dsh-plugin-rollout-scout-1.9.5.tgz
 ```
 
 `web` 是 profile 名称，请换成你实际使用的那个。独立版启动的是 `web`，DSH Desktop 用的是 `desktop`。`~/.dsh/profiles/` 下就是你现有的 profile，安装结果落在对应 profile 的 `package.json` 里。
@@ -133,7 +133,9 @@ dsh plugin --profile web add ./dsh-plugin-rollout-scout-1.9.3.tgz
 
 ## 兼容性
 
-Scout 下一版本将支持通过 npm 在 DSH `0.2.3-alpha.2` 上安装。该版 DSH 要求 Node.js `^24.22.3 || >=26.13.1`。
+Scout 下一版本 `1.9.5` 将支持通过 npm 在 DSH `0.2.3-alpha.3` 上安装，同时保留此前声明的全部兼容性。该版 DSH 要求 Node.js `^24.22.3 || >=26.13.1`。从 alpha.3 起，若某一轮在第一步开始前就失败，DSH 会把它的提示词放回队列，而侦察此前无法关闭这样的探测：它会一直处于进行中直到重启 DSH，连续三次失败自动停止不会触发，强制停止后卡在「停止中」，开始和删除全部会话也会被拒绝。现在侦察会等 DSH 报告完这一轮失败后再关闭探测，因此连续三次此类失败后运行会自行停止，强制停止、开始和删除全部会话也都恢复正常。在第一步之前被停止的探测不会再次运行，重启 DSH 后也不会。清空已结束和删除全部会话现在会在控制台收到宿主的首批数据后才可用，与开始按钮一致。控制台可在 alpha.3 的 React 19 客户端运行时上正常使用，入口在宽侧边栏和窄栏中的外观与之前相同。
+
+版本 `1.9.4`：支持官方 dsh `0.2.3-alpha.2`，使普通 npm 安装及严格 peer 依赖检查接受该版本，同时保留此前声明的全部兼容性。该版 DSH 要求 Node.js `^24.22.3 || >=26.13.1`。侦察的行为没有变化。
 
 版本 `1.9.3`：支持官方 dsh `0.2.3-alpha.1`，使普通 npm 安装及严格 peer 依赖检查接受该版本，同时保留此前声明的全部兼容性。控制台可在该版本需登录的 Web 与桌面版连接下正常使用，未登录的 `/rollout-scout` 请求会被 DSH 拒绝。启用可选的 SQLite 会话存储时，侦察仍可运行探测，但无法删除探测会话，因此会保留所有探测：控制台会给出说明，删除旧模型会话、清空已结束、删除全部会话和清理均停用，每个探测仍可保留、重命名和打开。默认的 JSONL 存储不受影响。Windows 桌面版中，控制台现在从窗口标题栏下方开始显示，不再被标题栏菜单遮挡。
 
@@ -151,11 +153,11 @@ Scout 下一版本将支持通过 npm 在 DSH `0.2.3-alpha.2` 上安装。该版
 
 版本 `1.5.0`：适配 DSH 0.1.5 的 agent/assistant-stream 瞬态流式事件，保留旧事件支持并防止重复计数，兼容持久化列表的新快照结构。
 
-声明兼容范围为 `>=0.2.0-rc.2 <0.3.0-0 || 0.2.1-rc.2 || 0.2.1-rc.5 || 0.2.2-rc.1 || 0.2.2-rc.3 || 0.2.2-rc.4 || 0.2.2-rc.5 || 0.2.3-alpha.1 || 0.2.3-alpha.2`；官方 dsh `0.2.0-rc.2`、`0.2.1-rc.2`、`0.2.1-rc.5`、`0.2.2-rc.1`、`0.2.2-rc.3`、`0.2.2-rc.4`、`0.2.2-rc.5`、`0.2.3-alpha.1` 与 `0.2.3-alpha.2` 均满足该范围。旧版 DSH 请保留上一插件版本。[验证记录](.github/reviews/dsh-0.2.2-rc.1.md)及[第二轮记录](.github/reviews/dsh-0.2.2-rc.1-round2.md)。
+声明兼容范围为 `>=0.2.0-rc.2 <0.3.0-0 || 0.2.1-rc.2 || 0.2.1-rc.5 || 0.2.2-rc.1 || 0.2.2-rc.3 || 0.2.2-rc.4 || 0.2.2-rc.5 || 0.2.3-alpha.1 || 0.2.3-alpha.2 || 0.2.3-alpha.3`；官方 dsh `0.2.0-rc.2`、`0.2.1-rc.2`、`0.2.1-rc.5`、`0.2.2-rc.1`、`0.2.2-rc.3`、`0.2.2-rc.4`、`0.2.2-rc.5`、`0.2.3-alpha.1`、`0.2.3-alpha.2` 与 `0.2.3-alpha.3` 均满足该范围。旧版 DSH 请保留上一插件版本。[验证记录](.github/reviews/dsh-0.2.2-rc.1.md)及[第二轮记录](.github/reviews/dsh-0.2.2-rc.1-round2.md)。
 
-在 DSH `0.2.3-alpha.2` 上，使用 `dsh plugin add` 按包名或从发布包安装 Scout `1.9.3` 后，DSH 均可正常加载插件。如果 pnpm 因最低发布时间限制而选中了旧版，请使用 1.9.3 发布包。DSH 的兼容性预检接受该宿主版本。由于 `1.9.3` 的 peer 依赖范围未明确列出 `0.2.3-alpha.2`，npm 的严格 peer 依赖检查会拒绝这一组合。[安装说明](#安装)
+在 DSH `0.2.3-alpha.3` 上，`dsh plugin add` 也接受已发布的 Scout `1.9.4`，因为 DSH 的兼容性预检接受该宿主版本。由于 `1.9.4` 的 peer 依赖范围未明确列出 `0.2.3-alpha.3`，npm 的严格 peer 依赖检查会拒绝这一组合；而且在 alpha.3 上，`1.9.4` 会让第一步前失败的探测一直处于进行中，直到重启 DSH。请使用 `1.9.5`。如果 pnpm 因最低发布时间限制而选中了旧版，请使用 1.9.5 发布包。[安装说明](#安装)
 
-本次兼容目标为 DSH `0.2.3-alpha.2`。运行 `npm ci`、`npm test`、`npm run check:package` 和 `npm run check:peers` 可验证构建及发布包。更新后请重启 DSH。
+本次兼容目标为 DSH `0.2.3-alpha.3`。运行 `npm ci`、`npm test`、`npm run check:package` 和 `npm run check:peers` 可验证构建及发布包。更新后请重启 DSH。
 
 
 入口占用 `sidebar.footer.action` 座位（list 类型，会与其它底部操作并排，而不是把谁挤掉），控制台本体渲染在全局 `shell.overlay` 层。两者都不属于会话作用域，因此不与任何会话内插件冲突。需要侧边栏声明了该座位的 DSH 版本；否则控制台将没有入口。与 [dsh-plugin-smooth-stream](https://github.com/SpookySandwich/dsh-plugin-smooth-stream)、[dsh-plugin-no-workspace](https://github.com/SpookySandwich/dsh-plugin-no-workspace)、[dsh-plugin-message-edit](https://github.com/SpookySandwich/dsh-plugin-message-edit) 同族。
